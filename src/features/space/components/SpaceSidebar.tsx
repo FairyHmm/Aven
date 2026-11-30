@@ -19,6 +19,7 @@ import { useBoards, useSpaceActions } from "../hooks/useSpaces";
 import type { Space } from "../lib/types";
 import { BoardLink } from "./BoardLink";
 import { SpaceMembersModal } from "./SpaceMembersModal";
+import { SpaceSearchTrigger } from "./SpaceSearchTrigger";
 
 export function SpaceSidebar({ space }: { space: Space }) {
   const { user } = useAuth();
@@ -89,6 +90,8 @@ export function SpaceSidebar({ space }: { space: Space }) {
 
   return (
     <Stack w={{ base: "100%", sm: 200 }} gap="xs">
+      <SpaceSearchTrigger space={space} boards={boards} />
+
       <Group justify="space-between" px="xs">
         <Text size="xs" fw={700} tt="uppercase" c="dimmed">
           Boards

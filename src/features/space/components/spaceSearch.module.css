@@ -1,0 +1,20 @@
+.hit {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--mantine-radius-sm);
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+
+.hit:hover,
+.hitActive {
+  background-color: var(--mantine-color-default-hover);
+}
+
+.mark {
+  background-color: var(--mantine-primary-color-light);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 2px;
+}
