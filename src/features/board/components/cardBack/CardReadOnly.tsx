@@ -5,6 +5,7 @@ import { useModalLeave } from "../../hooks/useModalLeave";
 import type { Card } from "../../lib/types";
 import { PropsRow } from "../card/PropsRow";
 import { AttachmentsSection } from "./AttachmentsSection";
+import { CardModalGrid } from "./CardModalGrid";
 import { MODAL_TRANSITION } from "./modalTransition";
 
 import classes from "./cardModal.module.css";
@@ -25,7 +26,7 @@ export function CardReadOnly({
     <Modal
       opened={shown}
       centered
-      size={760}
+      size={1040}
       radius="lg"
       padding="lg"
       title={card.title === "" ? "Untitled" : card.title}
@@ -37,14 +38,16 @@ export function CardReadOnly({
       zIndex={260}
       transitionProps={MODAL_TRANSITION}
     >
-      <PropsRow props={card.props} />
-      <MarkdownView body={card.body} />
-      <AttachmentsSection
-        attachments={card.attachments ?? []}
-        progress={undefined}
-        error={undefined}
-        onClearError={none}
-      />
+      <CardModalGrid cardId={card.id}>
+        <PropsRow props={card.props} />
+        <MarkdownView body={card.body} />
+        <AttachmentsSection
+          attachments={card.attachments ?? []}
+          progress={undefined}
+          error={undefined}
+          onClearError={none}
+        />
+      </CardModalGrid>
     </Modal>
   );
 }

@@ -11,6 +11,7 @@ import type { Card, PopupKind, Props as PropMap } from "../../lib/types";
 import { useEscapeHeld } from "../../stores/escapeStore";
 import { ActionButton } from "../actions/ActionButton";
 import { AttachmentsSection } from "./AttachmentsSection";
+import { CardModalGrid } from "./CardModalGrid";
 import { CardSections } from "./CardSections";
 import { ListMenu } from "./ListMenu";
 import { MODAL_TRANSITION } from "./modalTransition";
@@ -65,7 +66,7 @@ export function CardBack({ card, onClose }: Props) {
     <Modal
       opened={shown}
       centered
-      size={760}
+      size={1040}
       radius="lg"
       padding="lg"
       title={<ListMenu card={card} />}
@@ -76,112 +77,116 @@ export function CardBack({ card, onClose }: Props) {
       zIndex={260}
       transitionProps={MODAL_TRANSITION}
     >
-      <input
-        className={classes.title}
-        aria-label="Title"
-        placeholder="Title"
-        data-autofocus
-        value={title}
-        onChange={event => {
-          setTitle(event.currentTarget.value);
-        }}
-        onKeyDown={event => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            notes.current
-              ?.querySelector<HTMLElement>("[contenteditable]")
-              ?.focus();
-          }
-        }}
-      />
-      <div className={classes.actions} data-flip="back:buttons">
+      <CardModalGrid cardId={card.id}>
         <input
-          ref={fileInput}
-          type="file"
-          multiple
-          hidden
+          className={classes.title}
+          aria-label="Title"
+          placeholder="Title"
+          data-autofocus
+          value={title}
           onChange={event => {
-            if (event.currentTarget.files !== null) {
-              void attachments.upload(event.currentTarget.files);
-              event.currentTarget.value = "";
+            setTitle(event.currentTarget.value);
+          }}
+          onKeyDown={event => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              notes.current
+                ?.querySelector<HTMLElement>("[contenteditable]")
+                ?.focus();
             }
           }}
         />
-        <PropButtons
+        <div className={classes.actions} data-flip="back:buttons">
+          <input
+            ref={fileInput}
+            type="file"
+            multiple
+            hidden
+            onChange={event => {
+              if (event.currentTarget.files !== null) {
+                void attachments.upload(event.currentTarget.files);
+                event.currentTarget.value = "";
+              }
+            }}
+          />
+          <PropButtons
+            props={props}
+            onChange={changeProps}
+            onAttach={() => {
+              fileInput.current?.click();
+            }}
+            popup={{
+              open: from(popup, "buttons"),
+              set: kind => {
+                setPopup(
+                  kind === undefined ? undefined : { kind, from: "buttons" },
+                );
+              },
+            }}
+          />
+        </div>
+        <CardSections
           props={props}
+          body={body}
           onChange={changeProps}
-          onAttach={() => {
-            fileInput.current?.click();
+          open={from(popup, "sections")}
+          onOpen={kind => {
+            setPopup(
+              kind === undefined ? undefined : { kind, from: "sections" },
+            );
           }}
-          popup={{
-            open: from(popup, "buttons"),
-            set: kind => {
-              setPopup(
-                kind === undefined ? undefined : { kind, from: "buttons" },
-              );
-            },
-          }}
-        />
-      </div>
-      <CardSections
-        props={props}
-        body={body}
-        onChange={changeProps}
-        open={from(popup, "sections")}
-        onOpen={kind => {
-          setPopup(kind === undefined ? undefined : { kind, from: "sections" });
-        }}
-        adding={
-          popup?.kind === "field" || popup?.kind === "dropdown"
-            ? popup.kind
-            : undefined
-        }
-        onAdded={() => {
-          setPopup(undefined);
-        }}
-      />
-      <div ref={notes} data-flip="back:notes">
-        <CodeEditor
-          initialValue={body}
-          label="Card notes"
-          hint="Notes, tasks, diagrams… in Markdown"
-          onChange={setBody}
-          onSubmit={save}
-        />
-      </div>
-      <AttachmentsSection
-        attachments={card.attachments ?? []}
-        progress={attachments.progress}
-        error={attachments.error}
-        onClearError={attachments.clearError}
-        onRemove={item => {
-          void attachments.remove(item);
-        }}
-      />
-      <div className={classes.footer} data-flip="back:footer">
-        <ActionButton
-          compact
-          label="Archive card"
-          icon={<Archive size={14} />}
-          onClick={() => {
-            leave(() => {
-              commitEdits();
-              archiveCard(card.id);
-            });
+          adding={
+            popup?.kind === "field" || popup?.kind === "dropdown"
+              ? popup.kind
+              : undefined
+          }
+          onAdded={() => {
+            setPopup(undefined);
           }}
         />
-        <ActionButton
-          compact
-          danger
-          label="Delete card"
-          icon={<Trash2 size={14} />}
-          onClick={() => {
-            leave(() => {
-              removeCard(card.id);
-            });
+        <div ref={notes} data-flip="back:notes">
+          <CodeEditor
+            initialValue={body}
+            label="Card notes"
+            hint="Notes, tasks, diagrams… in Markdown"
+            onChange={setBody}
+            onSubmit={save}
+          />
+        </div>
+        <AttachmentsSection
+          attachments={card.attachments ?? []}
+          progress={attachments.progress}
+          error={attachments.error}
+          onClearError={attachments.clearError}
+          onRemove={item => {
+            void attachments.remove(item);
           }}
         />
-      </div>
+        <div className={classes.footer} data-flip="back:footer">
+          <ActionButton
+            compact
+            label="Archive card"
+            icon={<Archive size={14} />}
+            onClick={() => {
+              leave(() => {
+                commitEdits();
+                archiveCard(card.id);
+              });
+            }}
+          />
+          <ActionButton
+            compact
+            danger
+            label="Delete card"
+            icon={<Trash2 size={14} />}
+            onClick={() => {
+              leave(() => {
+                removeCard(card.id);
+              });
+            }}
+          />
+        </div>
+      </CardModalGrid>
     </Modal>
   );
 }
