@@ -15,6 +15,7 @@ import { useAutoScroll } from "../../../shared/hooks/useAutoScroll";
 import { useSortableDrop } from "../../../shared/hooks/useSortableDrop";
 import { useSortableList } from "../../../shared/hooks/useSortableList";
 import { useAuth } from "../../auth/hooks/useAuth";
+import { ShareTrigger } from "../../share/components/ShareTrigger";
 import { useBoards, useSpaceActions } from "../hooks/useSpaces";
 import type { Space } from "../lib/types";
 import { BoardLink } from "./BoardLink";
@@ -166,6 +167,8 @@ export function SpaceSidebar({ space }: { space: Space }) {
       >
         Members ({space.memberIds.length})
       </Button>
+
+      {canEdit && <ShareTrigger space={space} boards={boards} />}
 
       <SpaceMembersModal
         space={space}
