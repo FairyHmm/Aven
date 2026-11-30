@@ -45,7 +45,6 @@ function foldText(input: string): FoldedText {
   let folded = "";
   const indexMap: number[] = [];
   let offset = 0;
-
   for (const ch of input) {
     const clean = foldChar(ch).toLowerCase();
     for (const c of clean) {
@@ -54,7 +53,6 @@ function foldText(input: string): FoldedText {
     }
     offset += ch.length;
   }
-
   return { folded, indexMap };
 }
 
@@ -64,7 +62,10 @@ export function stripMarkdown(markdown: string): string {
     .replace(/`([^`]+)`/g, "$1")
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/\[\[(?:[^\vert{}\]]+\Vert{})?([^\]]+)\]\]/g, "$1")
+    .replace(/\[\[([^\]]+)\]\]/g, (_, inner: string) => {
+      const parts = inner.split("|");
+      return parts[parts.length - 1] ?? inner;
+    })
     .replace(/^#{1,6}\s+/gm, "")
     .replace(/^>\s?/gm, "")
     .replace(/[*_~]{1,3}([^*_~]+)[*_~]{1,3}/g, "$1")
@@ -80,28 +81,19 @@ function findMatchRange(
   const lower = original.toLowerCase();
   for (const token of tokens) {
     const idx = lower.indexOf(token);
-    if (idx !== -1) {
-      return { start: idx, length: token.length };
-    }
+    if (idx !== -1) return { start: idx, length: token.length };
   }
-
   const { folded, indexMap } = foldText(original);
   for (const token of foldedTokens) {
     const idx = folded.indexOf(token);
     if (idx !== -1) {
       const start = indexMap[idx] ?? 0;
-      const endFoldedIdx = idx + token.length - 1;
-      const lastOrigStart = indexMap[endFoldedIdx] ?? start;
-      const charAtEnd = original.codePointAt(lastOrigStart);
-      const endCharLen =
-        charAtEnd !== undefined && charAtEnd > 0xffff ? 2 : 1;
-      return {
-        start,
-        length: lastOrigStart + endCharLen - start,
-      };
+      const lastOrig = indexMap[idx + token.length - 1] ?? start;
+      const cp = original.codePointAt(lastOrig);
+      const len = cp !== undefined && cp > 0xffff ? 2 : 1;
+      return { start, length: lastOrig + len - start };
     }
   }
-
   return null;
 }
 
@@ -111,14 +103,9 @@ function buildTitleHighlight(
   foldedTokens: readonly string[],
 ): TextHighlight {
   const range = findMatchRange(title, tokens, foldedTokens);
-  if (range === null) {
-    return { text: title, matchStart: 0, matchLength: 0 };
-  }
-  return {
-    text: title,
-    matchStart: range.start,
-    matchLength: range.length,
-  };
+  return range === null
+    ? { text: title, matchStart: 0, matchLength: 0 }
+    : { text: title, matchStart: range.start, matchLength: range.length };
 }
 
 function buildSnippetHighlight(
@@ -129,21 +116,41 @@ function buildSnippetHighlight(
   if (plainBody === "") return null;
   const range = findMatchRange(plainBody, tokens, foldedTokens);
   if (range === null) return null;
-
-  const before = 40;
-  const after = 90;
-  const rawStart = Math.max(0, range.start - before);
-  const rawEnd = Math.min(plainBody.length, range.start + range.length + after);
-
+  const rawStart = Math.max(0, range.start - 40);
+  const rawEnd = Math.min(plainBody.length, range.start + range.length + 90);
   const prefix = rawStart > 0 ? "…" : "";
   const suffix = rawEnd < plainBody.length ? "…" : "";
-  const slice = plainBody.slice(rawStart, rawEnd);
-
   return {
-    text: `${prefix}${slice}${suffix}`,
+    text: `${prefix}${plainBody.slice(rawStart, rawEnd)}${suffix}`,
     matchStart: prefix.length + (range.start - rawStart),
     matchLength: range.length,
   };
+}
+
+function scoreTokens(
+  title: string,
+  plainBody: string,
+  tokens: readonly string[],
+  foldedTokens: readonly string[],
+): number {
+  const titleExact = title.toLowerCase();
+  const titleFolded = foldText(title).folded;
+  const bodyExact = plainBody.toLowerCase();
+  const bodyFolded = foldText(plainBody).folded;
+  let score = 0;
+
+  for (let i = 0; i < tokens.length; i += 1) {
+    const exact = tokens[i] ?? "";
+    const folded = foldedTokens[i] ?? "";
+    if (titleExact.includes(exact)) {
+      score += titleExact.startsWith(exact) ? 125 : 100;
+    } else if (titleFolded.includes(folded)) {
+      score += 70;
+    }
+    if (bodyExact.includes(exact)) score += 40;
+    else if (bodyFolded.includes(folded)) score += 25;
+  }
+  return score;
 }
 
 export function searchSpaceCards(
@@ -151,74 +158,35 @@ export function searchSpaceCards(
   rawQuery: string,
   options: SpaceSearchOptions = {},
 ): SpaceSearchHit[] {
-  const trimmed = rawQuery.trim();
-  if (trimmed === "") return [];
-
-  const tokens = trimmed
+  const tokens = rawQuery
+    .trim()
     .toLowerCase()
     .split(/\s+/)
     .filter(token => token !== "");
-  const foldedTokens = tokens.map(token => foldText(token).folded);
+  if (tokens.length === 0) return [];
 
+  const foldedTokens = tokens.map(token => foldText(token).folded);
   const includeArchived = options.includeArchived ?? false;
-  const limit = options.limit ?? 30;
   const hits: SpaceSearchHit[] = [];
 
   for (const entry of entries) {
-    if (!includeArchived && entry.card.archivedAt !== undefined) {
-      continue;
-    }
-
-    const title = entry.card.title;
+    if (!includeArchived && entry.card.archivedAt !== undefined) continue;
     const plainBody = stripMarkdown(entry.card.body);
-    const combinedExact = `${title}\n${plainBody}`.toLowerCase();
-    const combinedFolded = foldText(combinedExact).folded;
-
-    const allMatched = foldedTokens.every(token =>
-      combinedFolded.includes(token),
-    );
-    if (!allMatched) continue;
-
-    const titleExact = title.toLowerCase();
-    const titleFolded = foldText(title).folded;
-    const bodyExact = plainBody.toLowerCase();
-    const bodyFolded = foldText(plainBody).folded;
-
-    let score = 0;
-    for (let i = 0; i < tokens.length; i += 1) {
-      const exactTok = tokens[i] ?? "";
-      const foldedTok = foldedTokens[i] ?? "";
-
-      if (exactTok !== "" && titleExact.includes(exactTok)) {
-        score += 100;
-        if (titleExact.startsWith(exactTok)) score += 25;
-      } else if (foldedTok !== "" && titleFolded.includes(foldedTok)) {
-        score += 70;
-      }
-
-      if (exactTok !== "" && bodyExact.includes(exactTok)) {
-        score += 40;
-      } else if (foldedTok !== "" && bodyFolded.includes(foldedTok)) {
-        score += 25;
-      }
-    }
+    const combinedFolded = foldText(`${entry.card.title}\n${plainBody}`).folded;
+    if (!foldedTokens.every(token => combinedFolded.includes(token))) continue;
 
     hits.push({
-      boardId: entry.boardId,
-      boardName: entry.boardName,
-      columnId: entry.columnId,
-      columnName: entry.columnName,
-      card: entry.card,
-      titleHighlight: buildTitleHighlight(title, tokens, foldedTokens),
+      ...entry,
+      titleHighlight: buildTitleHighlight(
+        entry.card.title,
+        tokens,
+        foldedTokens,
+      ),
       snippetHighlight: buildSnippetHighlight(plainBody, tokens, foldedTokens),
-      score,
+      score: scoreTokens(entry.card.title, plainBody, tokens, foldedTokens),
     });
   }
 
-  hits.sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score;
-    return b.card.updatedAt - a.card.updatedAt;
-  });
-
-  return hits.slice(0, limit);
+  hits.sort((a, b) => b.score - a.score || b.card.updatedAt - a.card.updatedAt);
+  return hits.slice(0, options.limit ?? 30);
 }

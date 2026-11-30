@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { boardStorage } from "../../board/stores/storage";
+import { storage } from "../../board/stores/storage";
 import type { SpaceCardEntry } from "../lib/spaceSearch";
 import type { Board } from "../lib/types";
 
@@ -27,14 +27,14 @@ export function useSpaceCards(
   }, []);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) return undefined;
 
     let cancelled = false;
     setState(prev => ({ ...prev, loading: true, error: null }));
 
     void Promise.all(
       boards.map(async board => {
-        const data = await boardStorage.load({
+        const data = await storage.load({
           spaceId,
           boardId: board.id,
         });
@@ -44,15 +44,13 @@ export function useSpaceCards(
           data.columns.map(col => [col.id, col.name] as const),
         );
 
-        return data.cards.map(
-          (card): SpaceCardEntry => ({
-            boardId: board.id,
-            boardName: board.name,
-            columnId: card.columnId,
-            columnName: columnNames.get(card.columnId) ?? "Untitled",
-            card,
-          }),
-        );
+        return data.cards.map((card): SpaceCardEntry => ({
+          boardId: board.id,
+          boardName: board.name,
+          columnId: card.columnId,
+          columnName: columnNames.get(card.columnId) ?? "Untitled",
+          card,
+        }));
       }),
     )
       .then(groups => {
