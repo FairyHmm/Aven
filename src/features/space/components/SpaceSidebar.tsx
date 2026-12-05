@@ -14,6 +14,7 @@ import { SortableItem } from "../../../shared/components/SortableItem";
 import { useAutoScroll } from "../../../shared/hooks/useAutoScroll";
 import { useSortableDrop } from "../../../shared/hooks/useSortableDrop";
 import { useSortableList } from "../../../shared/hooks/useSortableList";
+import { STORAGE_MODE } from "../../../shared/lib/storageMode";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { ShareTrigger } from "../../share/components/ShareTrigger";
 import { useBoards, useSpaceActions } from "../hooks/useSpaces";
@@ -168,7 +169,9 @@ export function SpaceSidebar({ space }: { space: Space }) {
         Members ({space.memberIds.length})
       </Button>
 
-      {canEdit && <ShareTrigger space={space} boards={boards} />}
+      {canEdit && STORAGE_MODE === "firebase" && (
+        <ShareTrigger space={space} boards={boards} />
+      )}
 
       <SpaceMembersModal
         space={space}

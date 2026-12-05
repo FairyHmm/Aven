@@ -171,20 +171,18 @@ export function LoginPage() {
                 {mode === "signin" ? "Create an account" : "Sign in"}
               </Anchor>
             </Text>
-            {STORAGE_MODE === "local" && (
-              <Anchor
-                component="button"
-                type="button"
-                size="sm"
-                c="dimmed"
-                onClick={() => {
-                  signInGuest();
-                  finish();
-                }}
-              >
-                Try without an account
-              </Anchor>
-            )}
+            <Anchor
+              component="button"
+              type="button"
+              size="sm"
+              c="dimmed"
+              onClick={() => {
+                signInGuest();
+                finish();
+              }}
+            >
+              Try without an account
+            </Anchor>
           </Stack>
         </Stack>
       </Paper>

@@ -44,7 +44,9 @@ export async function subscribeAuth(
 ): Promise<() => void> {
   const { auth, fbAuth } = await sdk();
   return fbAuth.onAuthStateChanged(auth, raw => {
-    if (raw === null) {
+    // Guests of a share link sign in anonymously; to the rest of the app
+    // they are not signed in (no account menu, no spaces, login stays open).
+    if (raw === null || raw.isAnonymous) {
       onUser(null);
       return;
     }

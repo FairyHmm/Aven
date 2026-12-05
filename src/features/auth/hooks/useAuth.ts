@@ -1,4 +1,5 @@
-import { initAuth, useAuthStore } from "../stores/authStore";
+import { initAuth } from "../stores/authInit";
+import { useAuthStore } from "../stores/authStore";
 
 export { type AuthStatus, type AuthUser } from "../lib/types";
 

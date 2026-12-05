@@ -9,13 +9,14 @@ import {
   readAccounts,
   writeAccounts,
 } from "../../../shared/lib/localUsers";
+import { SESSION_KEY, TRIAL_UID } from "../../../shared/lib/trialSession";
 import type { AuthUser } from "./types";
 
-export const SESSION_KEY = "aven:v1:auth:session";
+export { SESSION_KEY };
 
 // The no-account trial: one shared user whose data stays in this browser.
 export const GUEST_USER: AuthUser = {
-  uid: "local-user",
+  uid: TRIAL_UID,
   email: null,
   displayName: "Guest",
   photoURL: null,

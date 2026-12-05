@@ -1,21 +1,23 @@
 import { create } from "zustand";
 
-import { STORAGE_MODE } from "../../../shared/lib/storageMode";
+import {
+  BUILD_STORAGE_MODE,
+  STORAGE_MODE,
+} from "../../../shared/lib/storageMode";
+import { rememberTrialWelcome } from "../../../shared/lib/trialSession";
+import { describeAuthError } from "../lib/authErrors";
 import {
   emailSignIn,
   emailSignUp,
   firebaseSignOut,
   googleSignIn,
-  subscribeAuth,
 } from "../lib/firebaseAuth";
 import {
   GUEST_USER,
-  SESSION_KEY,
   localSignIn,
   localSignInGuest,
   localSignOut,
   localSignUp,
-  readLocalSession,
 } from "../lib/localAuth";
 import type { AuthStatus, AuthUser } from "../lib/types";
 
@@ -39,26 +41,6 @@ type AuthState = {
   signInGuest: () => void;
   signOut: () => Promise<void>;
 };
-
-function describeAuthError(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  if (/invalid-email/i.test(message)) {
-    return "Enter a valid email address.";
-  }
-  if (/invalid-credential|wrong-password|user-not-found/i.test(message)) {
-    return "Invalid email or password.";
-  }
-  if (/email-already-in-use/i.test(message)) {
-    return "An account with this email already exists.";
-  }
-  if (/weak-password/i.test(message)) {
-    return "Password must be at least 6 characters.";
-  }
-  if (/popup-closed-by-user/i.test(message)) {
-    return "Sign-in window was closed before completing.";
-  }
-  return message;
-}
 
 const isLocal = STORAGE_MODE === "local";
 
@@ -111,6 +93,13 @@ export const useAuthStore = create<AuthState>()(set => {
     signInWithGoogle: () => run(() => googleSignIn()),
     signInGuest: () => {
       localSignInGuest();
+      if (!isLocal) {
+        // A Firebase build: the trial runs on the browser's own storage, so
+        // the page reloads into that mode (see storageMode.ts).
+        rememberTrialWelcome();
+        window.location.reload();
+        return;
+      }
       set({
         user: GUEST_USER,
         status: "authenticated",
@@ -122,6 +111,10 @@ export const useAuthStore = create<AuthState>()(set => {
       if (isLocal) {
         localSignOut();
         set({ status: "unauthenticated", user: null, error: undefined });
+        if (BUILD_STORAGE_MODE === "firebase") {
+          // Leaving the trial of a Firebase build: back onto Firebase.
+          window.location.reload();
+        }
         return;
       }
       set({ busy: true, error: undefined });
@@ -134,53 +127,3 @@ export const useAuthStore = create<AuthState>()(set => {
     },
   };
 });
-
-let readyPromise: Promise<AuthUser | null> | undefined;
-
-export function initAuth(): Promise<AuthUser | null> {
-  if (readyPromise !== undefined) {
-    return readyPromise;
-  }
-  if (isLocal) {
-    const apply = (user: AuthUser | null) => {
-      useAuthStore.setState({
-        status: user === null ? "unauthenticated" : "authenticated",
-        user,
-      });
-    };
-    const user = readLocalSession();
-    apply(user);
-    // Like Firebase, a sign-in or sign-out in another tab is picked up here.
-    window.addEventListener("storage", event => {
-      if (event.key === SESSION_KEY || event.key === null) {
-        apply(readLocalSession());
-      }
-    });
-    readyPromise = Promise.resolve(user);
-    return readyPromise;
-  }
-  readyPromise = new Promise<AuthUser | null>(resolve => {
-    let settled = false;
-    void subscribeAuth(user => {
-      useAuthStore.setState({
-        status: user === null ? "unauthenticated" : "authenticated",
-        user,
-      });
-      if (!settled) {
-        settled = true;
-        resolve(user);
-      }
-    }).catch((error: unknown) => {
-      useAuthStore.setState({
-        status: "unauthenticated",
-        user: null,
-        error: describeAuthError(error),
-      });
-      if (!settled) {
-        settled = true;
-        resolve(null);
-      }
-    });
-  });
-  return readyPromise;
-}
