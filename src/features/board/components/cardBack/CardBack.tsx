@@ -3,6 +3,7 @@ import { Archive, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { glideAround } from "../../../../shared/lib/dnd/glide";
+import { ATTACHMENTS_ENABLED } from "../../../../shared/lib/storageMode";
 import { CodeEditor } from "../../../editor/components/CodeEditorLazy";
 import { useAttachments } from "../../hooks/useAttachments";
 import { useBoardActions } from "../../hooks/useBoardActions";
@@ -112,9 +113,13 @@ export function CardBack({ card, onClose }: Props) {
           <PropButtons
             props={props}
             onChange={changeProps}
-            onAttach={() => {
-              fileInput.current?.click();
-            }}
+            onAttach={
+              ATTACHMENTS_ENABLED
+                ? () => {
+                    fileInput.current?.click();
+                  }
+                : undefined
+            }
             popup={{
               open: from(popup, "buttons"),
               set: kind => {

@@ -18,12 +18,24 @@ export type Timing = keyof typeof VARIABLE;
 
 const read: Partial<Record<Timing, number>> = {};
 
+// A CSS time in milliseconds. The production stylesheet is minified, which
+// rewrites `200ms` as `.2s`, so both spellings have to be understood. NaN for
+// anything else (an empty value: styles not loaded).
+export function parseTime(value: string): number {
+  const text = value.trim();
+  const number = Number.parseFloat(text);
+  if (Number.isNaN(number)) {
+    return number;
+  }
+  return /[\d.]s$/.test(text) ? number * 1000 : number;
+}
+
 export function ms(timing: Timing): number {
   const known = read[timing];
   if (known !== undefined) {
     return known;
   }
-  const value = Number.parseFloat(
+  const value = parseTime(
     getComputedStyle(document.documentElement).getPropertyValue(
       VARIABLE[timing],
     ),

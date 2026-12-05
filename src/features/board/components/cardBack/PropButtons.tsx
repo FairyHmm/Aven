@@ -19,7 +19,7 @@ import classes from "../pickers/pickers.module.css";
 type Buttons = {
   props: Props;
   onChange: (props: Props) => void;
-  onAttach?: () => void;
+  onAttach?: (() => void) | undefined;
   // Which popup is open, when something else (the sections under the buttons)
   // can open them too; otherwise the buttons keep track themselves.
   popup?: {

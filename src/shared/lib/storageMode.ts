@@ -16,3 +16,12 @@ export const STORAGE_MODE: StorageMode =
   (!trialSessionOn() || location.pathname.startsWith("/g/"))
     ? "firebase"
     : "local";
+
+// File attachments need somewhere to put the files: the browser in local
+// mode, a Firebase Storage bucket otherwise (set VITE_FIREBASE_STORAGE_BUCKET;
+// the emulators bring their own). Without one the Attach button is left out
+// instead of failing on the first upload.
+export const ATTACHMENTS_ENABLED: boolean =
+  STORAGE_MODE === "local" ||
+  import.meta.env.VITE_USE_EMULATORS === "true" ||
+  (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET ?? "") !== "";
