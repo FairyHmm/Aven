@@ -1,6 +1,7 @@
 import { newId } from "../../../../shared/lib/id";
 import { byOrder } from "../../../../shared/lib/order";
 import type { Board, Space } from "../../lib/types";
+import { deleteBoardData, deleteSpaceData } from "./firebaseDelete";
 import {
   addSpaceMember,
   findUserByEmail,
@@ -91,16 +92,22 @@ export const firebaseSpaceStorage: SpaceStorage = {
     // The board rules look the space up with get(), which can't see a space
     // written in the same batch, so the space goes first and its boards after.
     await fs.setDoc(fs.doc(db, "spaces", id), space);
-    const batch = fs.writeBatch(db);
-    for (const board of startingBoards(boards)) {
-      batch.set(fs.doc(db, "spaces", id, "boards", board.id), {
-        name: board.name,
-        order: board.order,
-        createdAt: now,
-        updatedAt: now,
-      });
+    try {
+      const batch = fs.writeBatch(db);
+      for (const board of startingBoards(boards)) {
+        batch.set(fs.doc(db, "spaces", id, "boards", board.id), {
+          name: board.name,
+          order: board.order,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+      await batch.commit();
+    } catch (error: unknown) {
+      // Don't leave a space without boards behind.
+      await fs.deleteDoc(fs.doc(db, "spaces", id)).catch(() => undefined);
+      throw error;
     }
-    await batch.commit();
     return space;
   },
 
@@ -113,14 +120,7 @@ export const firebaseSpaceStorage: SpaceStorage = {
   },
 
   deleteSpace: async spaceId => {
-    const { db, fs } = await spaceSdk();
-    const boards = await fs.getDocs(
-      fs.collection(db, "spaces", spaceId, "boards"),
-    );
-    const batch = fs.writeBatch(db);
-    for (const b of boards.docs) batch.delete(b.ref);
-    batch.delete(fs.doc(db, "spaces", spaceId));
-    await batch.commit();
+    await deleteSpaceData(spaceId);
   },
 
   createBoard: async (spaceId, name, order) => {
@@ -153,20 +153,7 @@ export const firebaseSpaceStorage: SpaceStorage = {
   },
 
   deleteBoard: async (spaceId, boardId) => {
-    const { db, fs } = await spaceSdk();
-    const [cols, cards] = await Promise.all([
-      fs.getDocs(
-        fs.collection(db, "spaces", spaceId, "boards", boardId, "columns"),
-      ),
-      fs.getDocs(
-        fs.collection(db, "spaces", spaceId, "boards", boardId, "cards"),
-      ),
-    ]);
-    const batch = fs.writeBatch(db);
-    for (const d of cols.docs) batch.delete(d.ref);
-    for (const d of cards.docs) batch.delete(d.ref);
-    batch.delete(fs.doc(db, "spaces", spaceId, "boards", boardId));
-    await batch.commit();
+    await deleteBoardData(spaceId, boardId);
   },
 
   reorderBoard: async (spaceId, boardId, order) => {

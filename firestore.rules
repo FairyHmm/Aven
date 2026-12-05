@@ -34,6 +34,7 @@ service cloud.firestore {
 
     function hasGuestSession(spaceId) {
       return signedIn()
+        && exists(/databases/$(database)/documents/spaces/$(spaceId))
         && exists(/databases/$(database)/documents/spaces/$(spaceId)/guestSessions/$(request.auth.uid));
     }
 
@@ -71,9 +72,18 @@ service cloud.firestore {
     }
 
     // Minimal user profiles used to look up collaborators by email.
+    // Guests sign in anonymously, so they must not be able to list profiles.
     match /users/{uid} {
-      allow read: if signedIn();
-      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow read: if signedIn()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      // A profile may only carry the email its owner signed in with, or
+      // anyone could claim a colleague's address and receive their invites.
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.auth.token.email != null
+        && request.resource.data.uid == uid
+        && request.resource.data.email.lower() == request.auth.token.email.lower()
+        && request.resource.data.emailLower == request.auth.token.email.lower();
       allow delete: if false;
     }
 
@@ -97,9 +107,15 @@ service cloud.firestore {
       allow get: if (signedIn() && request.auth.uid in resource.data.memberIds)
         || isValidGuest(spaceId);
       allow list: if signedIn() && request.auth.uid in resource.data.memberIds;
+      // A new space starts with its creator as the only member (and owner);
+      // nobody can plant a space in another account's list. Guests, who sign
+      // in anonymously, cannot create spaces at all.
       allow create: if signedIn()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
         && request.resource.data.ownerId == request.auth.uid
-        && request.auth.uid in request.resource.data.memberIds;
+        && request.resource.data.memberIds == [request.auth.uid]
+        && request.resource.data.members.keys().hasOnly([request.auth.uid])
+        && request.resource.data.members[request.auth.uid].role == 'owner';
       allow update: if isSpaceMember(spaceId) && (
         spaceRole(spaceId) == 'owner' ||
         (
@@ -110,12 +126,12 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
 
       match /guestSessions/{uid} {
-        allow read: if signedIn() && request.auth.uid == uid;
+        allow read: if signedIn() && (request.auth.uid == uid || canEditSpace(spaceId));
         allow create, update: if signedIn()
           && request.auth.uid == uid
           && request.resource.data.token is string
           && shareLinkValid(request.resource.data.token, spaceId);
-        allow delete: if signedIn() && request.auth.uid == uid;
+        allow delete: if signedIn() && (request.auth.uid == uid || canEditSpace(spaceId));
       }
 
       match /boards/{boardId} {
