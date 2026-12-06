@@ -7,7 +7,10 @@ import {
   createShareToken,
   getShareLinkStatus,
   isShareLinkValid,
+  linkReachesBoard,
+  readShareScope,
 } from "./shareLink";
+import type { ShareLink } from "./types";
 
 describe("shareLink helpers", () => {
   it("generates URL-safe tokens of requested length", () => {
@@ -46,5 +49,32 @@ describe("shareLink helpers", () => {
     expect(buildShareUrl("abc123", "https://aven.app/")).toBe(
       "https://aven.app/g/abc123",
     );
+  });
+
+  it("reads the scope of stored links, including the old one-board kind", () => {
+    expect(readShareScope({ scope: "space" })).toEqual({
+      scope: "space",
+      boardIds: [],
+    });
+    expect(
+      readShareScope({ scope: "boards", boardIds: ["a", 3, "b"] }),
+    ).toEqual({ scope: "boards", boardIds: ["a", "b"] });
+    expect(readShareScope({ scope: "board", boardId: "a" })).toEqual({
+      scope: "boards",
+      boardIds: ["a"],
+    });
+    expect(readShareScope({ scope: "board" })).toBeUndefined();
+    expect(readShareScope({ scope: "boards" })).toBeUndefined();
+    expect(readShareScope({})).toBeUndefined();
+  });
+
+  it("says which boards a link reaches", () => {
+    expect(linkReachesBoard({ scope: "space", boardIds: [] }, "x")).toBe(true);
+    const some: Pick<ShareLink, "scope" | "boardIds"> = {
+      scope: "boards",
+      boardIds: ["a", "b"],
+    };
+    expect(linkReachesBoard(some, "b")).toBe(true);
+    expect(linkReachesBoard(some, "c")).toBe(false);
   });
 });

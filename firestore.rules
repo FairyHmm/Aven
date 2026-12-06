@@ -50,10 +50,13 @@ service cloud.firestore {
       return hasGuestSession(spaceId) && shareLinkValid(guestToken(spaceId), spaceId);
     }
 
+    // "board" is how links made before a link could name several boards
+    // point at one.
     function guestCanAccessBoard(spaceId, boardId) {
       return isValidGuest(spaceId) && (
         guestLink(spaceId).scope == 'space' ||
-        guestLink(spaceId).boardId == boardId
+        (guestLink(spaceId).scope == 'boards' && boardId in guestLink(spaceId).boardIds) ||
+        (guestLink(spaceId).scope == 'board' && guestLink(spaceId).boardId == boardId)
       );
     }
 
@@ -93,7 +96,8 @@ service cloud.firestore {
       allow list: if signedIn() && isSpaceMember(resource.data.spaceId);
       allow create: if canEditSpace(request.resource.data.spaceId)
         && request.resource.data.token == token
-        && request.resource.data.scope in ['space', 'board']
+        && request.resource.data.scope in ['space', 'boards']
+        && request.resource.data.boardIds is list
         && request.resource.data.role in ['view', 'comment', 'edit']
         && request.resource.data.revoked == false;
       allow update: if canEditSpace(resource.data.spaceId)

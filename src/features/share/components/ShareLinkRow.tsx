@@ -26,14 +26,18 @@ const ROLE_OPTIONS: { value: ShareRole; label: string }[] = [
 
 interface ShareLinkRowProps {
   link: ShareLink;
-  boardName: string | undefined;
+  // Names of the boards the link reaches (empty for a whole-space link).
+  boardNames: string[];
+  // The link reaches every board the space has now (or any it gets later).
+  coversAll: boolean;
   onChangeRole: (token: string, role: ShareRole) => void;
   onRevoke: (token: string) => void;
 }
 
 export function ShareLinkRow({
   link,
-  boardName,
+  boardNames,
+  coversAll,
   onChangeRole,
   onRevoke,
 }: ShareLinkRowProps) {
@@ -50,10 +54,11 @@ export function ShareLinkRow({
     }, 1500);
   };
 
-  const scopeLabel =
-    link.scope === "space"
-      ? "Whole space"
-      : `Board: ${boardName ?? link.boardId ?? "Unknown"}`;
+  const scopeLabel = coversAll
+    ? "All boards"
+    : boardNames.length === 1
+      ? `Board: ${boardNames[0] ?? "Unknown"}`
+      : `${link.boardIds.length} boards`;
 
   const expiryText =
     link.expiresAt === null
@@ -65,7 +70,11 @@ export function ShareLinkRow({
       <Group justify="space-between" gap="xs" wrap="nowrap">
         <Stack gap={2} style={{ minWidth: 0, flex: 1 }}>
           <Group gap={6}>
-            <Badge size="xs" variant="light">
+            <Badge
+              size="xs"
+              variant="light"
+              title={boardNames.length > 1 ? boardNames.join(", ") : undefined}
+            >
               {scopeLabel}
             </Badge>
             {status === "revoked" && (

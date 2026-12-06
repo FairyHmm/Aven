@@ -7,6 +7,7 @@ import {
 } from "../../space/stores/storage/localSeed";
 import { toBoard, toSpace } from "../../space/stores/storage/parse";
 import { getOrCreateLocalGuestUid } from "../stores/guestAccessStore";
+import { linkReachesBoard } from "./shareLink";
 import type { ShareLink } from "./types";
 
 export interface GuestLoadedData {
@@ -21,10 +22,7 @@ function loadLocalGuestData(link: ShareLink): GuestLoadedData {
     throw new Error("The space for this link no longer exists.");
   }
   const allBoards = readSpaceBoards(link.spaceId);
-  const boards =
-    link.scope === "board"
-      ? allBoards.filter(item => item.id === link.boardId)
-      : allBoards;
+  const boards = allBoards.filter(item => linkReachesBoard(link, item.id));
   return {
     space,
     boards,
@@ -58,16 +56,18 @@ async function loadFirebaseGuestData(
   }
   const space = toSpace(spaceSnap.id, spaceSnap.data());
 
-  if (link.scope === "board") {
-    if (link.boardId === null) {
-      return { space, boards: [], guestUid: uid };
-    }
-    const boardSnap = await fs.getDoc(
-      fs.doc(db, "spaces", link.spaceId, "boards", link.boardId),
+  if (link.scope === "boards") {
+    // A guest may read the boards the link names, one by one, but not list
+    // the space's boards.
+    const snaps = await Promise.all(
+      link.boardIds.map(id =>
+        fs.getDoc(fs.doc(db, "spaces", link.spaceId, "boards", id)),
+      ),
     );
-    const boards = boardSnap.exists()
-      ? [toBoard(link.spaceId, boardSnap.id, boardSnap.data())]
-      : [];
+    const boards = snaps
+      .filter(snap => snap.exists())
+      .map(snap => toBoard(link.spaceId, snap.id, snap.data()))
+      .sort(byOrder);
     return { space, boards, guestUid: uid };
   }
 

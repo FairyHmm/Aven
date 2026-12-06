@@ -1,11 +1,13 @@
 export type ShareRole = "view" | "comment" | "edit";
-export type ShareScope = "space" | "board";
+// "space": every board of the space, including ones added later.
+// "boards": only the boards listed in boardIds.
+export type ShareScope = "space" | "boards";
 
 export interface ShareLink {
   token: string;
   spaceId: string;
   scope: ShareScope;
-  boardId: string | null;
+  boardIds: string[];
   role: ShareRole;
   createdBy: string;
   createdAt: number;
@@ -16,7 +18,7 @@ export interface ShareLink {
 export interface CreateShareLinkInput {
   spaceId: string;
   scope: ShareScope;
-  boardId: string | null;
+  boardIds: string[];
   role: ShareRole;
   createdBy: string;
   expiresAt: number | null;

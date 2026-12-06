@@ -62,7 +62,7 @@ export function ShareModal({
 
   const handleCreate = async (input: {
     scope: ShareScope;
-    boardId: string | null;
+    boardIds: string[];
     role: ShareRole;
     expiresAt: number | null;
   }) => {
@@ -72,7 +72,7 @@ export function ShareModal({
       const created = await shareStorage.create({
         spaceId: space.id,
         scope: input.scope,
-        boardId: input.boardId,
+        boardIds: input.boardIds,
         role: input.role,
         expiresAt: input.expiresAt,
         createdBy: user?.uid ?? "",
@@ -148,10 +148,12 @@ export function ShareModal({
                 <ShareLinkRow
                   key={link.token}
                   link={link}
-                  boardName={
-                    link.boardId === null
-                      ? undefined
-                      : boardNames.get(link.boardId)
+                  boardNames={link.boardIds.map(
+                    id => boardNames.get(id) ?? "Deleted board",
+                  )}
+                  coversAll={
+                    link.scope === "space" ||
+                    boards.every(board => link.boardIds.includes(board.id))
                   }
                   onChangeRole={handleChangeRole}
                   onRevoke={handleRevoke}

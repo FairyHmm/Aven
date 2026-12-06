@@ -23,7 +23,37 @@ export function isShareRole(value: unknown): value is ShareRole {
 }
 
 export function isShareScope(value: unknown): value is ShareScope {
-  return value === "space" || value === "board";
+  return value === "space" || value === "boards";
+}
+
+// The scope of a stored link. Links made when a link could reach only the
+// whole space or one board (scope "board" and a boardId) still open.
+export function readShareScope(raw: {
+  scope?: unknown;
+  boardIds?: unknown;
+  boardId?: unknown;
+}): Pick<ShareLink, "scope" | "boardIds"> | undefined {
+  if (raw.scope === "space") {
+    return { scope: "space", boardIds: [] };
+  }
+  if (raw.scope === "boards" && Array.isArray(raw.boardIds)) {
+    const boardIds: string[] = [];
+    for (const id of raw.boardIds) {
+      if (typeof id === "string") boardIds.push(id);
+    }
+    return { scope: "boards", boardIds };
+  }
+  if (raw.scope === "board" && typeof raw.boardId === "string") {
+    return { scope: "boards", boardIds: [raw.boardId] };
+  }
+  return undefined;
+}
+
+export function linkReachesBoard(
+  link: Pick<ShareLink, "scope" | "boardIds">,
+  boardId: string,
+): boolean {
+  return link.scope === "space" || link.boardIds.includes(boardId);
 }
 
 export function getShareLinkStatus(

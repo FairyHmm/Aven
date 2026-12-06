@@ -1,4 +1,7 @@
-import { canShareRoleComment } from "../../share/lib/shareLink";
+import {
+  canShareRoleComment,
+  linkReachesBoard,
+} from "../../share/lib/shareLink";
 import { useGuestAccessStore } from "../../share/stores/guestAccessStore";
 import { useBoardStore } from "../stores/boardStore";
 
@@ -12,7 +15,7 @@ export function useCanComment(): boolean {
     ref !== undefined &&
     guestLink.spaceId === ref.spaceId
   ) {
-    if (guestLink.scope === "board" && guestLink.boardId !== ref.boardId) {
+    if (!linkReachesBoard(guestLink, ref.boardId)) {
       return false;
     }
     return canShareRoleComment(guestLink.role);

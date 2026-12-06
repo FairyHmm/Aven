@@ -1,7 +1,7 @@
 import {
   createShareToken,
   isShareRole,
-  isShareScope,
+  readShareScope,
 } from "../../lib/shareLink";
 import type { ShareLink } from "../../lib/types";
 import type { ShareStorage } from "./types";
@@ -21,10 +21,11 @@ function readAll(): ShareLink[] {
     for (const item of parsed) {
       if (typeof item !== "object" || item === null) continue;
       const rec = Object.fromEntries(Object.entries(item));
+      const reach = readShareScope(rec);
       if (
         typeof rec.token !== "string" ||
         typeof rec.spaceId !== "string" ||
-        !isShareScope(rec.scope) ||
+        reach === undefined ||
         !isShareRole(rec.role)
       ) {
         continue;
@@ -32,8 +33,7 @@ function readAll(): ShareLink[] {
       out.push({
         token: rec.token,
         spaceId: rec.spaceId,
-        scope: rec.scope,
-        boardId: typeof rec.boardId === "string" ? rec.boardId : null,
+        ...reach,
         role: rec.role,
         createdBy: typeof rec.createdBy === "string" ? rec.createdBy : "",
         createdAt: typeof rec.createdAt === "number" ? rec.createdAt : 0,
@@ -57,7 +57,7 @@ export const localShareStorage: ShareStorage = {
       token: createShareToken(),
       spaceId: input.spaceId,
       scope: input.scope,
-      boardId: input.scope === "board" ? input.boardId : null,
+      boardIds: input.scope === "boards" ? input.boardIds : [],
       role: input.role,
       createdBy: input.createdBy,
       createdAt: Date.now(),

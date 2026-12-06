@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 
 import { STORAGE_MODE } from "../../../shared/lib/storageMode";
 import { preloadCodeEditor } from "../../editor/components/CodeEditorLazy";
-import { canShareRoleEdit } from "../../share/lib/shareLink";
+import { canShareRoleEdit, linkReachesBoard } from "../../share/lib/shareLink";
 import { useGuestAccessStore } from "../../share/stores/guestAccessStore";
 import { useCanEditSpace, useSpace } from "../../space/hooks/useSpaces";
 import { sortedColumns } from "../lib/mutations";
@@ -24,7 +24,7 @@ export function useBoard(spaceId: string, boardId: string) {
   const isGuestMatch =
     guestLink !== undefined &&
     guestLink.spaceId === spaceId &&
-    (guestLink.scope === "space" || guestLink.boardId === boardId);
+    linkReachesBoard(guestLink, boardId);
 
   const space = memberSpace ?? (isGuestMatch ? guestSpace : undefined);
   const canEdit = isGuestMatch

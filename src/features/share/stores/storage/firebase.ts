@@ -3,7 +3,7 @@ import type { DocumentData } from "firebase/firestore";
 import {
   createShareToken,
   isShareRole,
-  isShareScope,
+  readShareScope,
 } from "../../lib/shareLink";
 import type { ShareLink } from "../../lib/types";
 import type { ShareStorage } from "./types";
@@ -17,9 +17,10 @@ async function firestore() {
 }
 
 function toShareLink(token: string, data: DocumentData): ShareLink | undefined {
+  const reach = readShareScope(data);
   if (
     typeof data.spaceId !== "string" ||
-    !isShareScope(data.scope) ||
+    reach === undefined ||
     !isShareRole(data.role)
   ) {
     return undefined;
@@ -27,8 +28,7 @@ function toShareLink(token: string, data: DocumentData): ShareLink | undefined {
   return {
     token,
     spaceId: data.spaceId,
-    scope: data.scope,
-    boardId: typeof data.boardId === "string" ? data.boardId : null,
+    ...reach,
     role: data.role,
     createdBy: typeof data.createdBy === "string" ? data.createdBy : "",
     createdAt: typeof data.createdAt === "number" ? data.createdAt : 0,
@@ -45,7 +45,7 @@ export const firebaseShareStorage: ShareStorage = {
       token,
       spaceId: input.spaceId,
       scope: input.scope,
-      boardId: input.scope === "board" ? input.boardId : null,
+      boardIds: input.scope === "boards" ? input.boardIds : [],
       role: input.role,
       createdBy: input.createdBy,
       createdAt: Date.now(),
