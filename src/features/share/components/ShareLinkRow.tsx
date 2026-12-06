@@ -19,9 +19,9 @@ import {
 import type { ShareLink, ShareRole } from "../lib/types";
 
 const ROLE_OPTIONS: { value: ShareRole; label: string }[] = [
-  { value: "view", label: "Chỉ xem" },
-  { value: "comment", label: "Bình luận" },
-  { value: "edit", label: "Chỉnh sửa" },
+  { value: "view", label: "Can view" },
+  { value: "comment", label: "Can comment" },
+  { value: "edit", label: "Can edit" },
 ];
 
 interface ShareLinkRowProps {
@@ -52,13 +52,13 @@ export function ShareLinkRow({
 
   const scopeLabel =
     link.scope === "space"
-      ? "Cả Space"
+      ? "Whole space"
       : `Board: ${boardName ?? link.boardId ?? "Unknown"}`;
 
   const expiryText =
     link.expiresAt === null
-      ? "Không hết hạn"
-      : `Hết hạn: ${new Date(link.expiresAt).toLocaleDateString("vi-VN")}`;
+      ? "Never expires"
+      : `Expires ${new Date(link.expiresAt).toLocaleDateString("en-GB")}`;
 
   return (
     <Paper withBorder p="xs" radius="sm" opacity={active ? 1 : 0.6}>
@@ -70,12 +70,12 @@ export function ShareLinkRow({
             </Badge>
             {status === "revoked" && (
               <Badge size="xs" color="red" variant="light">
-                Đã thu hồi
+                Revoked
               </Badge>
             )}
             {status === "expired" && (
               <Badge size="xs" color="orange" variant="light">
-                Hết hạn
+                Expired
               </Badge>
             )}
           </Group>
@@ -99,7 +99,7 @@ export function ShareLinkRow({
               if (isShareRole(value)) onChangeRole(link.token, value);
             }}
           />
-          <Tooltip label={copied ? "Đã sao chép" : "Sao chép link"}>
+          <Tooltip label={copied ? "Copied" : "Copy link"}>
             <ActionIcon
               size="sm"
               variant="subtle"
@@ -111,7 +111,7 @@ export function ShareLinkRow({
             </ActionIcon>
           </Tooltip>
           {active && (
-            <Tooltip label="Thu hồi link">
+            <Tooltip label="Revoke link">
               <ActionIcon
                 size="sm"
                 variant="subtle"

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import type { Space } from "../../space/lib/types";
+import type { Board, Space } from "../../space/lib/types";
 import type { ShareLink } from "../lib/types";
 
 const GUEST_NAME_KEY = "aven:guest-name";
@@ -29,12 +29,15 @@ export function getOrCreateLocalGuestUid(): string {
 interface GuestAccessState {
   link: ShareLink | undefined;
   space: Space | undefined;
+  // The boards the link reaches (one for a board link).
+  boards: Board[];
   guestUid: string;
   guestName: string;
   setAccess: (
     link: ShareLink | undefined,
     space: Space | undefined,
     guestUid: string,
+    boards?: Board[],
   ) => void;
   setGuestName: (name: string) => void;
   clear: () => void;
@@ -43,10 +46,11 @@ interface GuestAccessState {
 export const useGuestAccessStore = create<GuestAccessState>()(set => ({
   link: undefined,
   space: undefined,
+  boards: [],
   guestUid: "",
   guestName: readStorage(GUEST_NAME_KEY),
-  setAccess: (link, space, guestUid) => {
-    set({ link, space, guestUid });
+  setAccess: (link, space, guestUid, boards = []) => {
+    set({ link, space, guestUid, boards });
   },
   setGuestName: name => {
     try {
@@ -57,6 +61,6 @@ export const useGuestAccessStore = create<GuestAccessState>()(set => ({
     set({ guestName: name });
   },
   clear: () => {
-    set({ link: undefined, space: undefined, guestUid: "" });
+    set({ link: undefined, space: undefined, boards: [], guestUid: "" });
   },
 }));

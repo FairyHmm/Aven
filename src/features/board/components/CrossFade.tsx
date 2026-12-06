@@ -21,7 +21,9 @@ export function CrossFade({ children }: { children: ReactNode }) {
   // Subscribe to the board route — the space layout does not re-render
   // for child route changes, so the transition trigger lives here.
   const match = useMatchRoute();
-  const resolved = match({ to: "/s/$spaceId/$boardId" });
+  const member = match({ to: "/s/$spaceId/$boardId" });
+  const guest = match({ to: "/g/$token/$boardId" });
+  const resolved = member === false ? guest : member;
   const id = resolved === false ? "" : resolved.boardId;
 
   const ref = useRef<HTMLDivElement>(null);

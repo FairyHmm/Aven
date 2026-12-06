@@ -56,7 +56,9 @@ export function useComments(cardId: string) {
         });
         return true;
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : "Gửi bình luận lỗi.");
+        setError(
+          err instanceof Error ? err.message : "Couldn’t post the comment.",
+        );
         return false;
       } finally {
         setSubmitting(false);
@@ -72,7 +74,9 @@ export function useComments(cardId: string) {
       try {
         await commentStorage.remove(ref, cardId, commentId);
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : "Xóa bình luận lỗi.");
+        setError(
+          err instanceof Error ? err.message : "Couldn’t delete the comment.",
+        );
       }
     },
     [ref, cardId],

@@ -18,7 +18,7 @@ export interface GuestLoadedData {
 function loadLocalGuestData(link: ShareLink): GuestLoadedData {
   const space = (readAllSpaces() ?? []).find(item => item.id === link.spaceId);
   if (space === undefined) {
-    throw new Error("Không tìm thấy không gian làm việc của liên kết này.");
+    throw new Error("The space for this link no longer exists.");
   }
   const allBoards = readSpaceBoards(link.spaceId);
   const boards =
@@ -54,7 +54,7 @@ async function loadFirebaseGuestData(
 
   const spaceSnap = await fs.getDoc(fs.doc(db, "spaces", link.spaceId));
   if (!spaceSnap.exists()) {
-    throw new Error("Không tìm thấy không gian làm việc của liên kết này.");
+    throw new Error("The space for this link no longer exists.");
   }
   const space = toSpace(spaceSnap.id, spaceSnap.data());
 

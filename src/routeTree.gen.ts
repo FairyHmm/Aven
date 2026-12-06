@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as GTokenRouteImport } from './routes/g.$token'
 import { Route as SSpaceIdRouteImport } from './routes/s.$spaceId'
+import { Route as GTokenIndexRouteImport } from './routes/g.$token.index'
+import { Route as GTokenBoardIdRouteImport } from './routes/g.$token.$boardId'
 import { Route as SSpaceIdIndexRouteImport } from './routes/s.$spaceId.index'
 import { Route as SSpaceIdBoardIdRouteImport } from './routes/s.$spaceId.$boardId'
 
@@ -36,6 +38,16 @@ const SSpaceIdRoute = SSpaceIdRouteImport.update({
   path: '/s/$spaceId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GTokenIndexRoute = GTokenIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => GTokenRoute,
+} as any)
+const GTokenBoardIdRoute = GTokenBoardIdRouteImport.update({
+  id: '/$boardId',
+  path: '/$boardId',
+  getParentRoute: () => GTokenRoute,
+} as any)
 const SSpaceIdIndexRoute = SSpaceIdIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -50,25 +62,30 @@ const SSpaceIdBoardIdRoute = SSpaceIdBoardIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/g/$token': typeof GTokenRoute
+  '/g/$token': typeof GTokenRouteWithChildren
   '/s/$spaceId': typeof SSpaceIdRouteWithChildren
+  '/g/$token/$boardId': typeof GTokenBoardIdRoute
   '/s/$spaceId/$boardId': typeof SSpaceIdBoardIdRoute
+  '/g/$token/': typeof GTokenIndexRoute
   '/s/$spaceId/': typeof SSpaceIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/g/$token': typeof GTokenRoute
+  '/g/$token/$boardId': typeof GTokenBoardIdRoute
   '/s/$spaceId/$boardId': typeof SSpaceIdBoardIdRoute
+  '/g/$token': typeof GTokenIndexRoute
   '/s/$spaceId': typeof SSpaceIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/g/$token': typeof GTokenRoute
+  '/g/$token': typeof GTokenRouteWithChildren
   '/s/$spaceId': typeof SSpaceIdRouteWithChildren
+  '/g/$token/$boardId': typeof GTokenBoardIdRoute
   '/s/$spaceId/$boardId': typeof SSpaceIdBoardIdRoute
+  '/g/$token/': typeof GTokenIndexRoute
   '/s/$spaceId/': typeof SSpaceIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -78,24 +95,34 @@ export interface FileRouteTypes {
     | '/login'
     | '/g/$token'
     | '/s/$spaceId'
+    | '/g/$token/$boardId'
     | '/s/$spaceId/$boardId'
+    | '/g/$token/'
     | '/s/$spaceId/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/g/$token' | '/s/$spaceId/$boardId' | '/s/$spaceId'
+  to:
+    | '/'
+    | '/login'
+    | '/g/$token/$boardId'
+    | '/s/$spaceId/$boardId'
+    | '/g/$token'
+    | '/s/$spaceId'
   id:
     | '__root__'
     | '/'
     | '/login'
     | '/g/$token'
     | '/s/$spaceId'
+    | '/g/$token/$boardId'
     | '/s/$spaceId/$boardId'
+    | '/g/$token/'
     | '/s/$spaceId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
-  GTokenRoute: typeof GTokenRoute
+  GTokenRoute: typeof GTokenRouteWithChildren
   SSpaceIdRoute: typeof SSpaceIdRouteWithChildren
 }
 
@@ -129,6 +156,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SSpaceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/g/$token/': {
+      id: '/g/$token/'
+      path: '/'
+      fullPath: '/g/$token/'
+      preLoaderRoute: typeof GTokenIndexRouteImport
+      parentRoute: typeof GTokenRoute
+    }
+    '/g/$token/$boardId': {
+      id: '/g/$token/$boardId'
+      path: '/$boardId'
+      fullPath: '/g/$token/$boardId'
+      preLoaderRoute: typeof GTokenBoardIdRouteImport
+      parentRoute: typeof GTokenRoute
+    }
     '/s/$spaceId/': {
       id: '/s/$spaceId/'
       path: '/'
@@ -145,6 +186,19 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface GTokenRouteChildren {
+  GTokenBoardIdRoute: typeof GTokenBoardIdRoute
+  GTokenIndexRoute: typeof GTokenIndexRoute
+}
+
+const GTokenRouteChildren: GTokenRouteChildren = {
+  GTokenBoardIdRoute: GTokenBoardIdRoute,
+  GTokenIndexRoute: GTokenIndexRoute,
+}
+
+const GTokenRouteWithChildren =
+  GTokenRoute._addFileChildren(GTokenRouteChildren)
 
 interface SSpaceIdRouteChildren {
   SSpaceIdBoardIdRoute: typeof SSpaceIdBoardIdRoute
@@ -163,7 +217,7 @@ const SSpaceIdRouteWithChildren = SSpaceIdRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
-  GTokenRoute: GTokenRoute,
+  GTokenRoute: GTokenRouteWithChildren,
   SSpaceIdRoute: SSpaceIdRouteWithChildren,
 }
 export const routeTree = rootRouteImport

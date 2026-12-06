@@ -5,8 +5,17 @@ import { useState } from "react";
 
 import type { Board } from "../lib/types";
 
+const LINK_STYLE = {
+  color: "inherit",
+  textDecoration: "none",
+  flex: 1,
+  minWidth: 0,
+} as const;
+
 type Props = {
   spaceId: string;
+  // Set when the board is reached through a share link instead of as a member.
+  guestToken?: string;
   board: Board;
   canEdit: boolean;
   onRename: (name: string) => void;
@@ -15,6 +24,7 @@ type Props = {
 
 export function BoardLink({
   spaceId,
+  guestToken,
   board,
   canEdit,
   onRename,
@@ -22,10 +32,15 @@ export function BoardLink({
 }: Props) {
   const matchRoute = useMatchRoute();
   const active =
-    matchRoute({
-      to: "/s/$spaceId/$boardId",
-      params: { spaceId, boardId: board.id },
-    }) !== false;
+    guestToken === undefined
+      ? matchRoute({
+          to: "/s/$spaceId/$boardId",
+          params: { spaceId, boardId: board.id },
+        }) !== false
+      : matchRoute({
+          to: "/g/$token/$boardId",
+          params: { token: guestToken, boardId: board.id },
+        }) !== false;
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(board.name);
 
@@ -65,21 +80,29 @@ export function BoardLink({
       bg={active ? "var(--mantine-color-default-hover)" : "transparent"}
     >
       <Group justify="space-between" gap={4} wrap="nowrap">
-        <Link
-          to="/s/$spaceId/$boardId"
-          params={{ spaceId, boardId: board.id }}
-          draggable={false}
-          style={{
-            color: "inherit",
-            textDecoration: "none",
-            flex: 1,
-            minWidth: 0,
-          }}
-        >
-          <Text size="sm" fw={active ? 600 : 400} truncate>
-            {board.name}
-          </Text>
-        </Link>
+        {guestToken === undefined ? (
+          <Link
+            to="/s/$spaceId/$boardId"
+            params={{ spaceId, boardId: board.id }}
+            draggable={false}
+            style={LINK_STYLE}
+          >
+            <Text size="sm" fw={active ? 600 : 400} truncate>
+              {board.name}
+            </Text>
+          </Link>
+        ) : (
+          <Link
+            to="/g/$token/$boardId"
+            params={{ token: guestToken, boardId: board.id }}
+            draggable={false}
+            style={LINK_STYLE}
+          >
+            <Text size="sm" fw={active ? 600 : 400} truncate>
+              {board.name}
+            </Text>
+          </Link>
+        )}
 
         {canEdit && (
           <Menu position="bottom-end" withinPortal>

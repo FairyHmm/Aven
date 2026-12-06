@@ -69,7 +69,7 @@ export function useSpaceCards(
           error:
             err instanceof Error
               ? err.message
-              : "Không thể tải danh sách thẻ trong space.",
+              : "Couldn’t load the cards in this space.",
         });
       });
 

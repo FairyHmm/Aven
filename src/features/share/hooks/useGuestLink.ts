@@ -43,7 +43,7 @@ export function useGuestLink(token: string): GuestLinkViewState {
         if (cancelled) return;
         useGuestAccessStore
           .getState()
-          .setAccess(link, loaded.space, loaded.guestUid);
+          .setAccess(link, loaded.space, loaded.guestUid, loaded.boards);
         setState({
           status: "ready",
           link,
@@ -57,7 +57,7 @@ export function useGuestLink(token: string): GuestLinkViewState {
           message:
             err instanceof Error
               ? err.message
-              : "Không thể mở liên kết chia sẻ.",
+              : "Couldn’t open the share link.",
         });
       }
     })();

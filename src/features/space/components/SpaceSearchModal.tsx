@@ -21,6 +21,8 @@ import { SpaceSearchHitRow } from "./SpaceSearchHitRow";
 interface SpaceSearchModalProps {
   space: Space;
   boards: readonly Board[];
+  // Set when the space is reached through a share link.
+  guestToken?: string | undefined;
   opened: boolean;
   onClose: () => void;
 }
@@ -28,6 +30,7 @@ interface SpaceSearchModalProps {
 export function SpaceSearchModal({
   space,
   boards,
+  guestToken,
   opened,
   onClose,
 }: SpaceSearchModalProps) {
@@ -55,10 +58,17 @@ export function SpaceSearchModal({
 
   const handleSelect = (hit: SpaceSearchHit) => {
     onClose();
-    void navigate({
-      to: "/s/$spaceId/$boardId",
-      params: { spaceId: space.id, boardId: hit.boardId },
-    });
+    if (guestToken === undefined) {
+      void navigate({
+        to: "/s/$spaceId/$boardId",
+        params: { spaceId: space.id, boardId: hit.boardId },
+      });
+    } else {
+      void navigate({
+        to: "/g/$token/$boardId",
+        params: { token: guestToken, boardId: hit.boardId },
+      });
+    }
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -89,7 +99,7 @@ export function SpaceSearchModal({
     >
       <Stack gap="xs">
         <TextInput
-          placeholder={`Tìm tiêu đề và nội dung trong ${space.name}...`}
+          placeholder={`Search ${space.name}…`}
           leftSection={<Search size={16} />}
           rightSection={
             loading ? <Loader size={14} /> : <Kbd size="xs">Esc</Kbd>
@@ -105,7 +115,7 @@ export function SpaceSearchModal({
         <Group justify="space-between" px={2}>
           <Checkbox
             size="xs"
-            label="Bao gồm thẻ đã lưu trữ"
+            label="Include archived cards"
             checked={includeArchived}
             onChange={event => {
               setIncludeArchived(event.currentTarget.checked);
@@ -113,7 +123,7 @@ export function SpaceSearchModal({
           />
           {query.trim() !== "" && !loading && (
             <Text size="xs" c="dimmed">
-              {hits.length} kết quả
+              {hits.length} {hits.length === 1 ? "result" : "results"}
             </Text>
           )}
         </Group>
@@ -126,12 +136,12 @@ export function SpaceSearchModal({
 
         {query.trim() === "" ? (
           <Text size="xs" c="dimmed" ta="center" py="md">
-            Nhập từ khóa để tìm kiếm xuyên suốt {boards.length} board trong
-            space.
+            Type to search the {boards.length}{" "}
+            {boards.length === 1 ? "board" : "boards"} in this space.
           </Text>
         ) : hits.length === 0 && !loading ? (
           <Text size="xs" c="dimmed" ta="center" py="md">
-            Không tìm thấy thẻ nào khớp với “{query.trim()}”.
+            No cards match “{query.trim()}”.
           </Text>
         ) : (
           <ScrollArea.Autosize mah={360}>

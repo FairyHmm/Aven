@@ -11,6 +11,7 @@ import { Link, useMatchRoute, useNavigate } from "@tanstack/react-router";
 import { House, LogOut, PanelLeft } from "lucide-react";
 
 import { useAuth } from "../features/auth/hooks/useAuth";
+import { useGuestAccessStore } from "../features/share/stores/guestAccessStore";
 import { useSpace } from "../features/space/hooks/useSpaces";
 import { useBoardsDrawer } from "../features/space/stores/boardsDrawerStore";
 import { ThemeSwitch } from "./ThemeSwitch";
@@ -23,7 +24,15 @@ export function AppHeader() {
   const navigate = useNavigate();
   const setBoardsOpen = useBoardsDrawer(state => state.setOpened);
   const match = matchRoute({ to: "/s/$spaceId", fuzzy: true });
-  const { space } = useSpace(match === false ? undefined : match.spaceId);
+  const { space: memberSpace } = useSpace(
+    match === false ? undefined : match.spaceId,
+  );
+  // Reached through a share link, the space is the link's.
+  const guestMatch = matchRoute({ to: "/g/$token", fuzzy: true });
+  const guestSpace = useGuestAccessStore(state => state.space);
+  const space = guestMatch === false ? memberSpace : guestSpace;
+  const inSpace =
+    match !== false || (guestMatch !== false && space !== undefined);
   const { user, signOut } = useAuth();
 
   const handleSignOut = async () => {
@@ -41,7 +50,7 @@ export function AppHeader() {
           </ThemeIcon>
         </Link>
 
-        {match !== false && (
+        {inSpace && (
           <ActionIcon
             hiddenFrom="sm"
             variant="subtle"

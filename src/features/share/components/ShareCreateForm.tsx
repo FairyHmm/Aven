@@ -60,13 +60,13 @@ export function ShareCreateForm({
         <Group grow>
           <Select
             size="xs"
-            label="Phạm vi"
+            label="Share"
             allowDeselect={false}
             data={[
-              { value: "space", label: "Cả Space" },
+              { value: "space", label: "The whole space" },
               {
                 value: "board",
-                label: "Một Board (Tab)",
+                label: "One board",
                 disabled: boards.length === 0,
               },
             ]}
@@ -79,7 +79,7 @@ export function ShareCreateForm({
           {scope === "board" && (
             <Select
               size="xs"
-              label="Chọn Board"
+              label="Board"
               allowDeselect={false}
               data={boardOptions}
               value={boardId ?? boards[0]?.id ?? null}
@@ -91,12 +91,12 @@ export function ShareCreateForm({
         <Group grow align="flex-end">
           <Select
             size="xs"
-            label="Quyền truy cập"
+            label="Access"
             allowDeselect={false}
             data={[
-              { value: "view", label: "Chỉ xem" },
-              { value: "comment", label: "Bình luận" },
-              { value: "edit", label: "Chỉnh sửa" },
+              { value: "view", label: "Can view" },
+              { value: "comment", label: "Can comment" },
+              { value: "edit", label: "Can edit" },
             ]}
             value={role}
             onChange={value => {
@@ -106,13 +106,13 @@ export function ShareCreateForm({
 
           <Select
             size="xs"
-            label="Thời hạn"
+            label="Expires"
             allowDeselect={false}
             data={[
-              { value: "never", label: "Không hết hạn" },
-              { value: "24h", label: "24 giờ" },
-              { value: "7d", label: "7 ngày" },
-              { value: "30d", label: "30 ngày" },
+              { value: "never", label: "Never" },
+              { value: "24h", label: "In 24 hours" },
+              { value: "7d", label: "In 7 days" },
+              { value: "30d", label: "In 30 days" },
             ]}
             value={expiry}
             onChange={value => {
@@ -126,7 +126,7 @@ export function ShareCreateForm({
             loading={creating}
             leftSection={<Link2 size={14} />}
           >
-            Tạo link
+            Create link
           </Button>
         </Group>
       </Stack>

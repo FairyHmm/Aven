@@ -8,9 +8,11 @@ import { SpaceSearchModal } from "./SpaceSearchModal";
 export function SpaceSearchTrigger({
   space,
   boards,
+  guestToken,
 }: {
   space: Space;
   boards: readonly Board[];
+  guestToken?: string | undefined;
 }) {
   const [opened, setOpened] = useState(false);
 
@@ -49,6 +51,7 @@ export function SpaceSearchTrigger({
       <SpaceSearchModal
         space={space}
         boards={boards}
+        guestToken={guestToken}
         opened={opened}
         onClose={() => {
           setOpened(false);

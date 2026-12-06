@@ -47,7 +47,7 @@ export function CardCommentsPanel({ cardId }: { cardId: string }) {
       <Group gap={6}>
         <MessageSquare size={15} />
         <Text size="sm" fw={600}>
-          Bình luận ({comments.length})
+          Comments ({comments.length})
         </Text>
       </Group>
 
@@ -59,7 +59,7 @@ export function CardCommentsPanel({ cardId }: { cardId: string }) {
 
       {comments.length === 0 ? (
         <Text size="xs" c="dimmed">
-          Chưa có bình luận nào trên thẻ này.
+          No comments on this card yet.
         </Text>
       ) : (
         <ScrollArea.Autosize mah={340}>
@@ -112,7 +112,7 @@ export function CardCommentsPanel({ cardId }: { cardId: string }) {
             {needsGuestName && (
               <TextInput
                 size="xs"
-                placeholder="Tên hiển thị của bạn (Guest)"
+                placeholder="Your name"
                 value={guestName}
                 onChange={event => {
                   setGuestName(event.currentTarget.value);
@@ -123,7 +123,7 @@ export function CardCommentsPanel({ cardId }: { cardId: string }) {
               size="xs"
               minRows={2}
               autosize
-              placeholder="Viết bình luận..."
+              placeholder="Write a comment…"
               value={draft}
               onChange={event => {
                 setDraft(event.currentTarget.value);
@@ -144,13 +144,13 @@ export function CardCommentsPanel({ cardId }: { cardId: string }) {
               disabled={draft.trim() === ""}
               leftSection={<Send size={13} />}
             >
-              Gửi bình luận
+              Comment
             </Button>
           </Stack>
         </form>
       ) : (
         <Text size="xs" c="dimmed">
-          Chế độ chỉ xem — bạn không có quyền gửi bình luận.
+          View only — you can’t comment on this card.
         </Text>
       )}
     </Stack>

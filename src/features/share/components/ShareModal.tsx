@@ -46,7 +46,9 @@ export function ShareModal({
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Không tải được link.");
+          setError(
+            err instanceof Error ? err.message : "Couldn’t load the links.",
+          );
         }
       })
       .finally(() => {
@@ -79,7 +81,9 @@ export function ShareModal({
       const url = buildShareUrl(created.token, window.location.origin);
       void navigator.clipboard.writeText(url).catch(() => undefined);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Tạo link thất bại.");
+      setError(
+        err instanceof Error ? err.message : "Couldn’t create the link.",
+      );
     } finally {
       setCreating(false);
     }
@@ -90,7 +94,9 @@ export function ShareModal({
       prev.map(item => (item.token === token ? { ...item, role } : item)),
     );
     void shareStorage.updateRole(token, role).catch((err: unknown) => {
-      setError(err instanceof Error ? err.message : "Cập nhật quyền lỗi.");
+      setError(
+        err instanceof Error ? err.message : "Couldn’t change the access.",
+      );
     });
   };
 
@@ -101,7 +107,9 @@ export function ShareModal({
       ),
     );
     void shareStorage.revoke(token).catch((err: unknown) => {
-      setError(err instanceof Error ? err.message : "Thu hồi link lỗi.");
+      setError(
+        err instanceof Error ? err.message : "Couldn’t revoke the link.",
+      );
     });
   };
 
@@ -110,7 +118,7 @@ export function ShareModal({
       opened={opened}
       onClose={onClose}
       size="lg"
-      title={`Chia sẻ “${space.name}”`}
+      title={`Share “${space.name}”`}
     >
       <Stack gap="md">
         <ShareCreateForm
@@ -125,13 +133,13 @@ export function ShareModal({
           </Text>
         )}
 
-        <Divider label={`Liên kết đã tạo (${links.length})`} />
+        <Divider label={`Links (${links.length})`} />
 
         {loading ? (
           <Loader size="sm" mx="auto" />
         ) : links.length === 0 ? (
           <Text size="xs" c="dimmed" ta="center" py="sm">
-            Chưa có liên kết chia sẻ nào cho space này.
+            No share links for this space yet.
           </Text>
         ) : (
           <ScrollArea.Autosize mah={280}>
