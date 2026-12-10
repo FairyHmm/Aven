@@ -29,11 +29,16 @@ function pageOf(pathname: string): string {
 
 function RootLayout() {
   const page = useRouterState({ select: s => pageOf(s.location.pathname) });
+  // The login page carries its own branding in the card; a header there
+  // would just repeat the logo and name.
+  const isLogin = page === "login";
   return (
-    <AppShell header={{ height: 56 }} padding="md">
-      <AppShell.Header>
-        <AppHeader />
-      </AppShell.Header>
+    <AppShell {...(isLogin ? {} : { header: { height: 56 } })} padding="md">
+      {!isLogin && (
+        <AppShell.Header>
+          <AppHeader />
+        </AppShell.Header>
+      )}
       <AppShell.Main>
         <PageFade page={page}>
           <Outlet />

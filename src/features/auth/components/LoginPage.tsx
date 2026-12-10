@@ -16,6 +16,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { LogIn, TriangleAlert, UserPlus } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
 
+import { Logo } from "../../../shared/components/Logo";
 import { STORAGE_MODE } from "../../../shared/lib/storageMode";
 import { useAuth } from "../hooks/useAuth";
 import { safeRedirect } from "../lib/guard";
@@ -73,15 +74,18 @@ export function LoginPage() {
     }
   };
 
+  // No app header on this page, so the card only needs to clear the
+  // shell's own padding (md above and below).
   return (
-    <Center mih="calc(100vh - 100px)">
+    <Center mih="calc(100vh - 32px)">
       <Paper withBorder shadow="sm" p="xl" radius="md" w="100%" maw={400}>
         <Stack gap="md">
-          <div>
-            <Title order={3}>
-              {mode === "signin" ? "Sign in to Aven" : "Create your account"}
-            </Title>
-          </div>
+          <Center>
+            <Logo size={40} />
+          </Center>
+          <Title order={3} ta="center">
+            {mode === "signin" ? "Sign in to Aven" : "Create your account"}
+          </Title>
 
           <Collapse expanded={error !== undefined}>
             <Alert
